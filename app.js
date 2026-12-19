@@ -10,7 +10,7 @@
      dentro do horário trabalhado). Almoço preenchido = desconta o real.
    - Horas trabalhadas = saída − entrada − almoço. Extra = trabalhadas − jornada.
    ===================================================================== */
-const VERSAO='303';
+const VERSAO='304';
 /* estilo sempre na versão do app (evita o celular ficar com o estilo antigo guardado) */
 try{const l=document.querySelector('link[href^="estilo.css"]');if(l&&l.getAttribute('href')!=='estilo.css?v='+VERSAO)l.href='estilo.css?v='+VERSAO}catch(e){}
 const DIAS_VER=40; // Registro: vê até 40 dias para trás (só consulta); edita só hoje e ontem
@@ -22,6 +22,7 @@ const SEMX=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const SITS=[['','Normal'],['falta','Falta'],['folga','Folga (sem descontar)'],['folgab','Folga (banco de horas)'],['atestado','Atestado'],['ferias','Férias'],['feriado','Feriado']];
 const SITN=Object.fromEntries(SITS);SITN.trab='Dia completo';SITN.meio='Meio dia'; // diária (salário fechado)
+const INICIO_PONTO='2027-01-01'; // Ponto BN: começa a valer em 2027
 const CFG_PADRAO={id:'cfg',ent:'07:30',almI:'12:00',almF:'14:00',sai:'17:30',saiSab:'07:30',sReg:'0000',sGest:'2020',sEdit:'2020',alt:'2000-01-01T00:00:00.000Z'};
 const TOUCH=window.matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
 const $=id=>document.getElementById(id);
@@ -278,7 +279,7 @@ const escTrab=(E,dia)=>{const n=Math.round((new Date(dia+'T12:00:00')-new Date((
 const ppDiaAtivo=fid=>{const d=hoje();if(!escDe(fid))return d;const o=somaDias(d,-1),po=ponto(o,fid);return po&&po.ent&&!po.sai&&new Date().getHours()<14?o:d};
 /* v289: a partir de 16/12/2026 todos trabalham na escala 5x2 (42h/semana): todo dia é dia normal com a jornada de segunda a sexta
    (sem sábado meio expediente nem domingo especial); dia sem ponto = folga da escala (não vira falta). Feriado continua sem jornada. */
-const X52='2026-12-16',e52=d=>!!d&&d>=X52;
+const X52='9999-12-31',e52=d=>!!d&&d>=X52;
 function jornada(dia,c){
   c=c||cfg();const d=e52(dia)?1:dow(dia);
   if(d===0||feriado(dia))return 0;
@@ -338,10 +339,10 @@ function calc(p,dia,fid){
 }
 /* resumo do mês de um funcionário */
 /* início do controle do funcionário: data do cadastro ou o primeiro registro, o que vier antes */
-function inicioFunc(fid){const f=db.funcs[fid]||{};let i=f.criado||'9999';for(const p of Object.values(db.pontos))if(p.func===fid&&!p.del&&p.data<i)i=p.data;return i}
+function inicioFunc(fid){const f=db.funcs[fid]||{};let i=f.criado||'9999';for(const p of Object.values(db.pontos))if(p.func===fid&&!p.del&&p.data<i)i=p.data;return i<INICIO_PONTO?INICIO_PONTO:i}
 /* dia útil passado com tudo em branco (sem entrada, saída, almoço e situação) conta como falta (Configurações › Horários) */
 const HORA_FALTA=18; // às 18h do próprio dia
-const faltaAuto=(dia,fid)=>cfg().brancoFalta!==false&&(escDe(fid)?(dia<somaDias(hoje(),-1)||(dia===somaDias(hoje(),-1)&&new Date().getHours()>=12)):(dia<hoje()||(dia===hoje()&&new Date().getHours()>=HORA_FALTA)));
+const faltaAuto=(dia,fid)=>dia>=INICIO_PONTO&&cfg().brancoFalta!==false&&(escDe(fid)?(dia<somaDias(hoje(),-1)||(dia===somaDias(hoje(),-1)&&new Date().getHours()>=12)):(dia<hoje()||(dia===hoje()&&new Date().getHours()>=HORA_FALTA)));
 function resumoMes(fid,mes){
   const t={dias:0,faltas:0,dsr:0,abono:0,semReg:0,inc:0,jor:0,trab:0,heU:0,heE:0,menos:0,saldo:0,linhas:[]};const hj=hoje(),ini=inicioFunc(fid),sem=new Set(),fB=!!(db.funcs[fid]&&db.funcs[fid].faltaBanco);t.ini=ini; // v149: fB = falta vira folga do banco de horas
   diasDoMes(mes).forEach(dia=>{const p=ponto(dia,fid),r=calc(p,dia,fid);t.linhas.push({dia,p,r});

@@ -10,7 +10,7 @@
      dentro do horário trabalhado). Almoço preenchido = desconta o real.
    - Horas trabalhadas = saída − entrada − almoço. Extra = trabalhadas − jornada.
    ===================================================================== */
-const VERSAO='300';
+const VERSAO='301';
 /* estilo sempre na versão do app (evita o celular ficar com o estilo antigo guardado) */
 try{const l=document.querySelector('link[href^="estilo.css"]');if(l&&l.getAttribute('href')!=='estilo.css?v='+VERSAO)l.href='estilo.css?v='+VERSAO}catch(e){}
 const DIAS_VER=40; // Registro: vê até 40 dias para trás (só consulta); edita só hoje e ontem
@@ -22,7 +22,7 @@ const SEMX=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const SITS=[['','Normal'],['falta','Falta'],['folga','Folga (sem descontar)'],['folgab','Folga (banco de horas)'],['atestado','Atestado'],['ferias','Férias'],['feriado','Feriado']];
 const SITN=Object.fromEntries(SITS);SITN.trab='Dia completo';SITN.meio='Meio dia'; // diária (salário fechado)
-const CFG_PADRAO={id:'cfg',ent:'07:30',almI:'12:00',almF:'14:00',sai:'17:30',saiSab:'07:30',sReg:'0000',sGest:'1010',sEdit:'2020',alt:'2000-01-01T00:00:00.000Z'};
+const CFG_PADRAO={id:'cfg',ent:'07:30',almI:'12:00',almF:'14:00',sai:'17:30',saiSab:'07:30',sReg:'0000',sGest:'2020',sEdit:'2020',alt:'2000-01-01T00:00:00.000Z'};
 const TOUCH=window.matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -32,6 +32,10 @@ const ler=(k,d)=>{const v=KV[k];return v===undefined||v===null?d:v};
 const gravar=(k,v)=>{KV[k]=v;window.__kvGravar(k,v);if(k===K.disp)dispBackup(v)};
 /* Ponto BN: o link de configuração (#cfg=...) liga este aparelho ao servidor da clínica */
 try{const mh=location.hash.match(/cfg=([A-Za-z0-9_-]+)/);if(mh){const o=JSON.parse(atob(mh[1].replace(/-/g,'+').replace(/_/g,'/')));if(o&&/^https:\/\/script\.google\.com\/.+\/exec$/.test(o.u||'')&&o.k){gravar(K.api,o.u);gravar(K.chave,o.k);gravar(K.sync,'')}history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
+/* Financeiro BN: quem entrou no Financeiro (login e perfil) e o servidor do ponto, entregue só depois do login */
+const FBN=(()=>{try{const u=JSON.parse(localStorage.getItem('fbn_usuario')||'null');return u&&u.login&&u.perfil?u:null}catch(e){return null}})();
+try{const pc=JSON.parse(localStorage.getItem('fbn_ponto')||'null');if(FBN&&pc&&/^https:\/\/script\.google\.com\/.+\/exec$/.test(pc.u||'')&&pc.k&&(ler(K.api,'')!==pc.u||ler(K.chave,'')!==pc.k)){gravar(K.api,pc.u);gravar(K.chave,pc.k);gravar(K.sync,'')}}catch(e){}
+if(FBN)document.documentElement.classList.add('fbn');
 /* v272: a identificação do aparelho também fica guardada num cookie e no localStorage: se o navegador apagar os dados do app
    (falta de espaço, limpeza automática), o aparelho continua o mesmo e não pede liberação de novo */
 const DISP_CK='fjkPontoDisp';
@@ -105,7 +109,13 @@ const ANTES_LIBERACAO='2026-11-29T18:40:00Z'; // aparelhos que já usavam o app 
 const acessoDe=id=>{const p=db.cad['perm-'+id],ap=db.aparelhos[id];if(p&&!p.del&&p.inativo)return {reg:false,gest:false,ver:false,pess:[],inativo:true};
   if(!p||p.del||(ap&&ap.del))return {reg:false,gest:false,ver:false,pess:[]}; // v204: só tem acesso o aparelho cadastrado e liberado em Usuários
   return {reg:p.reg!==undefined?!!p.reg:true,gest:p.gest!==undefined?!!p.gest:!p.soReg,ver:!!p.ver,pess:Array.isArray(p.pess)?p.pess:[]}};
-const acesso=()=>disp?acessoDe(disp.id):{reg:false,gest:false,ver:false,pess:[]};
+const fbnNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+function fbnFunc(){if(!FBN)return null;const L=vivos('funcs'),p1=x=>fbnNorm(x).split(/\s+/)[0];
+  return L.find(f=>f.login&&String(f.login).toLowerCase()===FBN.login)||L.find(f=>p1(f.nome)===p1(FBN.nome))||null}
+/* acesso pelo perfil do Financeiro: administrador tudo; completo só visualiza; receitas só bate o próprio ponto */
+function acessoFBN(){const p=FBN.perfil;if(p==='admin')return {reg:true,gest:true,ver:true,pess:[]};if(p==='completo')return {reg:false,gest:false,ver:true,pess:[]};
+  const f=fbnFunc();return {reg:false,gest:false,ver:false,pess:f?[f.id]:[]}}
+const acesso=()=>FBN?acessoFBN():disp?acessoDe(disp.id):{reg:false,gest:false,ver:false,pess:[]};
 const soRegistro=()=>!acesso().gest;
 /* v267: mesmo aparelho identificado de novo (ex.: abriu pelo app instalado em vez do navegador): outro cadastro liberado com o mesmo nome e as mesmas informações do aparelho */
 const gemeoAp=id=>{const a=db.aparelhos[id];if(!a)return null;const i=a.info||{},n=String(a.nome||'').trim().toUpperCase(),pd=pendentes();
@@ -726,7 +736,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-entr
   if(m==='ver'){if(!acesso().ver){aviso('Sem acesso','Este aparelho não tem acesso ao Visualizar.');return}perfil='ver';ir('ver');return}
   if(m==='gest'&&!acesso().gest){aviso('Sem acesso','Este aparelho não tem acesso à Gestão.');return}
   if(m==='reg'&&!acesso().reg){aviso('Sem acesso','Este aparelho não tem acesso ao Registro de Ponto.');return}
-  if(m==='reg'&&await senhaTurno('reg','Senha do Registro de Ponto',cfg().sReg)){perfil='reg';ir('reg')}
+  if(m==='reg'&&(FBN||await senhaTurno('reg','Senha do Registro de Ponto',cfg().sReg))){perfil='reg';ir('reg')}
   if(m==='gest'&&await senhaTurno('gest','Senha da Gestão',cfg().sGest)){perfil='gest';ir('gest')}});
 /* senha por turno (igual ao Tratos): neste aparelho pede 1 vez de manhã (até 11:59) e 1 vez à tarde; cada parte tem a sua senha */
 const turnoAtual=()=>hoje()+(new Date().getHours()<12?'M':'T');
@@ -735,7 +745,10 @@ async function senhaTurno(k,tit,senha){let ok=false;ok=ler('rp_ok_'+k,'')===turn
 
 /* ---------- identificação do aparelho (primeiro acesso) ---------- */
 function tipoDetectado(){const ua=navigator.userAgent;if(/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(/Android/.test(ua)&&!/Mobile/.test(ua)))return 'Tablet';if(/Android|iPhone|iPod|Mobile/.test(ua))return 'Celular';return 'Computador'}
+function fbnDisp(){const nome=FBN.nome;if(disp&&disp.nome===nome)return;const novo=!disp;disp={id:disp?disp.id:uid(),nome,tipo:tipoDetectado()};gravar(K.disp,disp);
+  const a=Object.assign({},db.aparelhos[disp.id]||{},{id:disp.id,nome:disp.nome,tipo:disp.tipo,ua:navigator.userAgent.slice(0,180),ultimo:agora()});if(novo||!a.primeiro)a.primeiro=agora();salvarReg('aparelhos',a)}
 function identificar(depois){
+  if(FBN){fbnDisp();mostraDisp();depois&&depois();return}
   let nome=disp?disp.nome:'',tipo=disp?disp.tipo:'';const obrig=!disp;
   janela(`<h3>Identificação do aparelho</h3><p class="note">Primeiro acesso neste aparelho. Informe o nome do responsável e o tipo do aparelho para liberar o aplicativo. Isso é perguntado só uma vez; todo registro feito aqui fica com esse nome.</p><p class="note">Abra o aplicativo sempre do mesmo jeito (pelo ícone na tela de início). Abrindo por outro caminho (link do WhatsApp, outro navegador, aba anônima), o celular é tratado como outro aparelho.</p>
     <div><span class="rot">Nome do responsável</span><button class="campo" data-tec="1" id="iNome">${nome?esc(nome):'<span class="vazio">Toque para digitar</span>'}</button></div>
@@ -2538,7 +2551,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pg],
 /* ---------- início ---------- */
 if(TOUCH)document.body.classList.add('toque');{const r=ler('rp_resTec',0);if(r>resTec){resTec=r;document.documentElement.style.setProperty('--resTec',r+'px')}}
 cadIniciais();feriadosIniciais();{const o=ler('rp_ordem',null);if(o){if(o.D&&(o.D.k==='nome'||o.D.k==='setor'))D.ord=o.D;if(o.RE)RE.ord=o.RE;if(o.FU)FU.ord=o.FU}guardaOrdem.u=JSON.stringify({D:D.ord,RE:RE.ord,FU:FU.ord})}mostraDisp();mostraHoje();statusNuvem();
-if(!disp)identificar();else marcaAcesso();
+if(FBN){fbnDisp();mostraDisp()}if(!disp)identificar();else marcaAcesso();
 sincronizar();
 /* fazenda GERAL (pedida em 02/12/2026): criada uma vez, com código fixo para não duplicar entre aparelhos */
 /* v182: local GERAL passa a se chamar CIDADE (funcionários e permissões acompanham) */

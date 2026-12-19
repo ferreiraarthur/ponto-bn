@@ -10,7 +10,7 @@
      dentro do horário trabalhado). Almoço preenchido = desconta o real.
    - Horas trabalhadas = saída − entrada − almoço. Extra = trabalhadas − jornada.
    ===================================================================== */
-const VERSAO='301';
+const VERSAO='302';
 /* estilo sempre na versão do app (evita o celular ficar com o estilo antigo guardado) */
 try{const l=document.querySelector('link[href^="estilo.css"]');if(l&&l.getAttribute('href')!=='estilo.css?v='+VERSAO)l.href='estilo.css?v='+VERSAO}catch(e){}
 const DIAS_VER=40; // Registro: vê até 40 dias para trás (só consulta); edita só hoje e ontem
@@ -114,6 +114,7 @@ function fbnFunc(){if(!FBN)return null;const L=vivos('funcs'),p1=x=>fbnNorm(x).s
   return L.find(f=>f.login&&String(f.login).toLowerCase()===FBN.login)||L.find(f=>p1(f.nome)===p1(FBN.nome))||null}
 /* acesso pelo perfil do Financeiro: administrador tudo; completo só visualiza; receitas só bate o próprio ponto */
 function acessoFBN(){const p=FBN.perfil;if(p==='admin')return {reg:true,gest:true,ver:true,pess:[]};if(p==='completo')return {reg:false,gest:false,ver:true,pess:[]};
+  if(FBN.login==='clinica')return {reg:false,gest:false,ver:false,pess:vivos('funcs').filter(f=>f.ponto!==false).map(f=>f.id)}; // celular da clínica: todas batem no mesmo aparelho
   const f=fbnFunc();return {reg:false,gest:false,ver:false,pess:f?[f.id]:[]}}
 const acesso=()=>FBN?acessoFBN():disp?acessoDe(disp.id):{reg:false,gest:false,ver:false,pess:[]};
 const soRegistro=()=>!acesso().gest;

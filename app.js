@@ -10,7 +10,7 @@
      dentro do horário trabalhado). Almoço preenchido = desconta o real.
    - Horas trabalhadas = saída − entrada − almoço. Extra = trabalhadas − jornada.
    ===================================================================== */
-const VERSAO='304';
+const VERSAO='305';
 /* estilo sempre na versão do app (evita o celular ficar com o estilo antigo guardado) */
 try{const l=document.querySelector('link[href^="estilo.css"]');if(l&&l.getAttribute('href')!=='estilo.css?v='+VERSAO)l.href='estilo.css?v='+VERSAO}catch(e){}
 const DIAS_VER=40; // Registro: vê até 40 dias para trás (só consulta); edita só hoje e ontem
@@ -86,7 +86,7 @@ const jornadasN=()=>jornadas().filter(x=>x.jor),jornadasE=()=>jornadas().filter(
 const escJor=id=>{const c=id&&db.cad&&db.cad[id];return c&&!c.del&&c.tipo==='jornada'&&c.esc?c.esc:null};
 /* v288: jornada com vigência — c.hist guarda os horários antigos ({ate:'AAAA-MM-DD', jor}); cada dia usa o horário que valia nele */
 const jorDe=(id,dia)=>{const c=id&&db.cad&&db.cad[id];if(!(c&&!c.del&&c.tipo==='jornada'&&c.jor))return null;
-  if(dia&&Array.isArray(c.hist)&&c.hist.length){const h=c.hist.slice().sort((a,b)=>a.ate<b.ate?-1:1).find(x=>dia<=x.ate);if(h&&h.jor)return h.jor}return c.jor};
+  if(dia&&Array.isArray(c.hist)&&c.hist.length){const h=c.hist.slice().sort((a,b)=>a.ate<b.ate?-1:1).find(x=>dia<=x.ate);if(h&&h.jor)return h.jor}return (dia&&c.porDia&&c.porDia[dow(dia)])||c.jor};
 /* v239: ponto padrão do local (registrar pontos ou salário fixo/diária): vem marcado no funcionário novo daquele local */
 /* v246: padrão do local: Ponto (registro de ponto ou salário fixo) e Pagamento (mensal ou diária). Diária pode ser com registro de ponto ou fixa */
 const pontoCadLocal=nome=>{const k=chaveFz(nome||'');const c=Object.values(db.cad||{}).find(x=>x&&!x.del&&x.tipo==='fazenda'&&chaveFz(x.nome)===k&&(x.ponto||x.pag));

@@ -22,7 +22,7 @@ body.naInicio .topoLinha{min-height:clamp(80px,24vw,130px)}
 .topo img.topoLogo{height:clamp(42px,12vw,70px);width:auto;flex:none;display:block}
 body.naInicio .topo img.topoLogo{height:clamp(56px,16vw,96px)}
 .topoTxt{flex:1;min-width:0;position:relative;padding-left:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;align-self:stretch}
-.topoTxt::before{content:'';position:absolute;left:0;top:16%;bottom:16%;width:2px;border-radius:2px;background:#a9c41c;opacity:.85}
+.topoTxt::before{display:none;content:'';position:absolute;left:0;top:16%;bottom:16%;width:2px;border-radius:2px;background:#a9c41c;opacity:.85}
 .topoTxt h1{color:#fff;margin:0;font-weight:800;letter-spacing:.02em;line-height:1.3;font-size:clamp(12px,3.7vw,22px);white-space:nowrap;overflow:hidden;max-width:100%}
 body.naInicio .topoTxt h1{font-size:clamp(13px,4.1vw,28px)}
 .topoTxt .sub{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 6px;font-size:12.5px;margin-top:2px;color:#e6eaec}
